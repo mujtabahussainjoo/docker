@@ -3,7 +3,7 @@
 A fully containerized local development environment for multiple Magento 2 projects
 with HTTPS, shared services, and per-project isolation.
 
-## Stack
+## Stack:
 
 | Service      | Image                          | Version  |
 |--------------|--------------------------------|----------|
