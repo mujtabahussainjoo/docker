@@ -142,6 +142,107 @@ services:
     networks:
       - magento
 
+  # Ollama - Local LLM Inference Service
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ollama
+  #   ports:
+  #     - "${OLLAMA_PORT:-11434}:11434"
+  #   volumes:
+  #     - ./ollama/models:/root/.ollama/models
+  #     - ./ollama/scripts:/scripts
+  #   environment:
+  #     - OLLAMA_ORIGINS=*
+  #     - OLLAMA_HOST=0.0.0.0
+  #   networks:
+  #     - magento
+    # GPU support (uncomment if running with NVIDIA GPU)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # vLLM - High-performance LLM Serving (GPU only)
+  # Commented out - requires NVIDIA GPU
+  # vllm:
+  #   image: vllm/vllm-openai:latest
+  #   container_name: vllm
+  #   ports:
+  #     - "${VLLM_PORT:-8000}:8000"
+  #   volumes:
+  #     - ./vllm/cache:/root/.cache/vllm
+  #   environment:
+  #     - VLLM_LOGGING_LEVEL=INFO
+  #   networks:
+  #     - magento
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: all
+  #             capabilities: [gpu]
+
+  # Milvus - Vector Database
+  # Requires etcd and minio as dependencies
+  # etcd:
+  #   image: quay.io/coreos/etcd:v3.5.5
+  #   container_name: milvus-etcd
+  #   environment:
+  #     - ETCD_AUTO_COMPACTION_RETENTION=1
+  #     - ETCD_QUOTA_BACKEND_BYTES=4294967296
+  #     - ETCD_SNAPSHOT_COUNT=50000
+  #   volumes:
+  #     - ./milvus/etcd:/etcd
+  #   networks:
+  #     - magento
+  #   healthcheck:
+  #     test: ["CMD", "etcdctl", "endpoint", "health"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+
+  # minio:
+  #   image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+  #   container_name: milvus-minio
+  #   environment:
+  #     MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+  #     MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+  #   volumes:
+  #     - ./milvus/minio:/minio_data
+  #   networks:
+  #     - magento
+  #   command: minio server /minio_data --console-address ":9001"
+
+  # milvus:
+  #   image: milvusdb/milvus:latest
+  #   container_name: milvus
+  #   ports:
+  #     - "${MILVUS_PORT:-19530}:19530"
+  #     - "${MILVUS_UI_PORT:-9091}:9091"
+  #   volumes:
+  #     - ./milvus/data:/var/lib/milvus
+  #   environment:
+  #     ETCD_ENDPOINTS: etcd:2379
+  #     MINIO_ADDRESS: minio:9000
+  #   depends_on:
+  #     etcd:
+  #       condition: service_healthy
+  #     minio:
+  #       condition: service_started
+  #   networks:
+  #     - magento
+  #   command: milvus run standalone
+  #   healthcheck:
+  #     test: [ "CMD", "curl", "-f", "http://localhost:9091/healthz" ]
+  #     interval: 30s
+  #     timeout: 20s
+  #     retries: 3
+
 networks:
   magento:
     driver: bridge

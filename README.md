@@ -16,6 +16,9 @@ with HTTPS, shared services, and per-project isolation.
 | Mailpit      | axllent/mailpit                | latest   |
 | phpMyAdmin   | phpmyadmin                     | latest   |
 | Node.js      | node:alpine                    | 20       |
+| Ollama       | ollama/ollama                  | latest   |
+| vLLM         | vllm/vllm-openai               | latest   |
+| Milvus       | milvusdb/milvus                | latest   |
 
 ## Folder Structure
 
@@ -227,6 +230,95 @@ rm -rf mysql/data opensearch/data redis/data rabbitmq
 docker compose up -d --build
 ```
 
+## AI Services
+
+The stack includes ready-to-use AI services for LLM inference and vector storage.
+
+### Available Ports
+
+| Service      | URL / Port                        |
+|--------------|-----------------------------------|
+| Ollama API   | http://localhost:11434            |
+| vLLM API     | http://localhost:8000             |
+| Milvus       | localhost:19530                   |
+| Milvus UI    | http://localhost:9091              |
+| MinIO (Milvus storage) | http://localhost:9001     |
+
+### Ollama - Local LLM Inference
+
+Ollama runs LLMs locally. Pull and run models:
+
+```bash
+# List available models
+docker compose exec ollama ollama list
+
+# Pull a model (e.g., llama3.2)
+docker compose exec ollama ollama pull llama3.2
+
+# Run inference via API
+curl http://localhost:11434/api/generate -d '{
+  "model": "llama3.2",
+  "prompt": "Why is the sky blue?"
+}'
+```
+
+Models are persisted in `./ollama/models/`.
+
+> **Note:** For GPU acceleration, install [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+> and uncomment the `runtime: nvidia` line under the `ollama` service in `docker-compose.yml`.
+
+### vLLM - High-Performance LLM Serving
+
+vLLM provides OpenAI-compatible API with high throughput:
+
+```bash
+# Start vLLM with a specific model
+docker compose exec vllm python -m vllm.entrypoints.openai.api_server \
+  --model meta-llama/Llama-3.2-3B-Instruct \
+  --port 8000
+```
+
+> **Note:** vLLM requires a GPU for reasonable performance. Configure NVIDIA runtime
+> as described in the Ollama section.
+
+### Milvus - Vector Database
+
+Milvus stores embeddings for RAG and similarity search:
+
+**Python example:**
+
+```python
+from pymilvus import connections, Collection, FieldSchema, CollectionSchema, DataType
+
+# Connect
+connections.connect("default", host="localhost", port="19530")
+
+# Create collection
+fields = [
+    FieldSchema(name="id", dtype=DataType.INT64, is_primary=True, auto_id=True),
+    FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=768)
+]
+schema = CollectionSchema(fields, "demo")
+collection = Collection("demo", schema)
+
+# Insert vectors
+entities = [[[0.1]*768]]  # embedding
+collection.insert(entities)
+```
+
+**Persisted data:**
+- Milvus metadata -> `./milvus/data/`
+- etcd metadata -> `./milvus/etcd/`
+- MinIO (object storage) -> `./milvus/minio/`
+
+### Using AI with Magento
+
+You can connect your Magento 2 projects to these AI services. Example: use
+Ollama for product description generation, or Milvus for product recommendation
+embeddings. Both services are reachable from PHP via:
+- `http://ollama:11434`
+- `http://milvus:19530`
+
 ## Notes
 
 - **SSL warnings** — Browsers will warn about self-signed certs. Either accept
@@ -245,3 +337,8 @@ docker compose up -d --build
 - **Data persistence** — MariaDB, Redis, OpenSearch, RabbitMQ, and Mailpit data
   are stored in local folders and survive container restarts. Delete the folders
   to start fresh.
+
+  ##
+sudo rm /etc/systemd/system/docker.service.d/*proxy*.conf
+sudo systemctl daemon-reload
+sudo systemctl restart docker
