@@ -1,0 +1,10 @@
+# Local runtime state
+postgres/data/
+var/uploads/
+var/secrets/
+.env
+
+# DB backups (use db/backup.sh to regenerate)
+db/backups/*.dump
+db/backups/*.sql
+db/backups/*.tar.gz

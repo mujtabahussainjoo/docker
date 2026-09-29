@@ -1,0 +1,13 @@
+# LocalStack runtime state
+volume/
+.localstack/
+*.log
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# AWS credentials / CLI config
+.aws/

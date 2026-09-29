@@ -16,6 +16,11 @@ with HTTPS, shared services, and per-project isolation.
 | Mailpit      | axllent/mailpit                | latest   |
 | phpMyAdmin   | phpmyadmin                     | latest   |
 | Node.js      | node:alpine                    | 20       |
+| LocalStack   | localstack/localstack           | 3.8.1    |
+| StackDeck    | ghcr.io/liammizrahi/stackdeck  | latest   |
+| aiagent-DB   | pgvector/pgvector:pg16         | 16       |
+| aiagent-API  | aiagent-backend (custom build) | FastAPI  |
+| aiagent-Web  | aiagent-frontend (custom build)| React    |
 | Ollama       | ollama/ollama                  | latest   |
 | vLLM         | vllm/vllm-openai               | latest   |
 | Milvus       | milvusdb/milvus                | latest   |
@@ -56,6 +61,27 @@ docker/
 ├── redis/
 │   └── data/                     ← persistent Redis data (git-ignored)
 ├── mailpit/                      ← persistent Mailpit data (git-ignored)
+├── localstack/
+│   ├── README.md                   ← LocalStack + StackDeck guide
+│   ├── STACKDECK.md
+│   ├── dashboard.py                ← read-only stdlib+boto3 summary
+│   ├── smoke_test.py               ← STS/S3/DDB/SNS→SQS/Lambda checks
+│   ├── volume/                     ← persistent LocalStack state (git-ignored)
+│   └── .venv/                      ← awscli-local + boto3 for testing
+├── aiagent/                        ← docker-owned files for MyAIBuddy
+│   ├── Dockerfile                  ← multi-stage (backend / frontend)
+│   ├── .env                        ← app config, loaded via env_file
+│   ├── docker/entrypoint.sh        ← waits for DB, runs migrations, seeds
+│   ├── nginx/default.conf          ← SPA + /api proxy to aiagent-backend
+│   ├── nginx/standalone.conf
+│   ├── db/init.sql                 ← CREATE EXTENSION vector
+│   ├── db/backup.sh                ← pg_dump from aiagent-db
+│   ├── db/restore.sh               ← pg_restore into aiagent-db
+│   ├── db/backups/                 ← dumps (git-ignored)
+│   ├── postgres/data/              ← persistent pgvector data (git-ignored)
+│   ├── var/uploads/                ← document uploads (git-ignored)
+│   ├── var/secrets/                ← generated JWT secret (git-ignored)
+│   └── docker-compose.original.yml ← the app's old standalone compose (reference)
 ├── node/
 ├── src/
 │   ├── mydemo1/                  ← Magento 2 project 1 source
@@ -79,10 +105,15 @@ docker/
 
 | Service      | URL / Port                        |
 |--------------|-----------------------------------|
-| phpMyAdmin   | http://localhost:8080             |
+| phpMyAdmin   | http://localhost:8081             |
 | Mailpit UI   | http://localhost:8025             |
 | RabbitMQ UI  | http://localhost:15672            |
 | OpenSearch   | http://localhost:9200             |
+| StackDeck UI | http://localhost:4577             |
+| LocalStack   | http://localhost:4566             |
+| aiagent Web  | http://localhost:8080             |
+| aiagent API  | http://localhost:8000/docs        |
+| aiagent DB   | localhost:5433                    |
 | Redis        | localhost:6379                    |
 | MariaDB      | localhost:3306                    |
 
